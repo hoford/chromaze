@@ -1,0 +1,127 @@
+material {
+ name : VaultChrome,
+ shadingModel : unlit,
+ doubleSided : false,
+ requires : [uv0],
+ parameters : [
+  {type : sampler2d, name : stateMap},
+  {type : sampler2d, name : metal},
+  {type : sampler2d, name : runner},
+  {type : float, name : clock},
+  {type : float3, name : eye},
+  {type : float4, name : opponent}
+ ]
+}
+fragment {
+ vec3 teamLight(float id){
+  return id>.75?vec3(.016,.28,1.):vec3(1.,.152,.008);
+ }
+ vec3 trail(vec2 xy,vec3 state){
+  vec2 q=fract(xy)-.5;
+  float d=.5-max(abs(q.x),abs(q.y));
+  float edge=1.-smoothstep(.01,.028,d);
+  float lip=1.-smoothstep(.003,.013,abs(d-.044));
+  vec3 col=vec3(.14,.165,.22)+.11*lip;
+  if(state.r>.25){
+   float age=max(0.,materialParams.clock-(floor(state.g*255.+.5)*256.+floor(state.b*255.+.5))/30.);
+   float stripe=abs(abs(q.x+.72*abs(q.y)-.075)-.112);
+   float mark=state.r>.75?1.-smoothstep(.083,.108,length(abs(q)-.134)):
+      (1.-smoothstep(.042,.067,stripe))*(1.-smoothstep(.22,.25,abs(q.y)));
+   col=teamLight(state.r)*(.73+lip*.7+3.*(1.-smoothstep(0.,5.,age))*exp(-13.*d));
+   col+=mark*vec3(.48,.47,.47)+exp(-age*6.)*vec3(1.,.81,.52);
+  }
+  return mix(col,vec3(.009,.015,.026),edge);
+ }
+ vec3 sector(vec2 cell){
+  if(max(abs(cell.x-10.),abs(cell.y-10.))<=3.)return vec3(.86,.96,1.);
+  if(cell.y>10.)return cell.x>10.?vec3(1.,.12,.34):vec3(.56,.22,1.);
+  return cell.x>10.?vec3(.18,1.,.64):vec3(1.,.8,.22);
+ }
+ void material(inout MaterialInputs m){
+  prepareMaterial(m);
+  highp vec3 eye=materialParams.eye;
+  highp vec3 offset=getWorldPosition()-getWorldCameraPosition();
+  highp vec3 p=eye+offset;
+  bool faceX=getUV0().x>.5;
+  highp vec3 ray=normalize(offset);
+  if(faceX)ray.x=-ray.x;else ray.z=-ray.z;
+  highp vec2 cell=floor(p.xz);
+
+  vec3 local=textureLod(materialParams_stateMap,(cell+.5)/21.,0.).rgb;
+  vec3 theme=sector(cell);
+  highp vec2 inc=sign(ray.xz);
+  highp vec2 stride=1./max(abs(ray.xz),vec2(.0001));
+  highp vec2 boundary=(.5+inc*(cell+.5-p.xz))*stride;
+  highp float limit=min(8.,(ray.y>0.?1.1-p.y:p.y)/max(.0001,abs(ray.y)));
+  vec3 state=local;
+  bool wall=false;
+  bool axis=false;
+  // Walk grid boundaries up to the floor, ceiling or first opaque cell.
+  for(int i=0;i<10;i++){
+   highp float dist=min(boundary.x,boundary.y);
+   if(dist>=limit)break;
+   axis=boundary.x<boundary.y;
+   vec2 stepper=axis?vec2(1.,0.):vec2(0.,1.);
+   vec2 nextCell=cell+inc*stepper;
+   vec4 sampleCell=textureLod(materialParams_stateMap,(nextCell+.5)/21.,0.);
+   if(sampleCell.a<.5){limit=dist;wall=true;break;}
+   state=sampleCell.rgb;
+   cell=nextCell;
+   boundary+=stride*stepper;
+  }
+  highp vec3 hit=p+limit*ray;
+  vec3 col=vec3(.044,.068,.115);
+  if(wall){
+   float f=fract(axis?hit.z:hit.x);
+   float seam=min(f,1.-f);
+   float glow=min(abs(hit.y-.047),abs(hit.y-1.018));
+   float band=abs(hit.y-.54);
+   vec3 rail=sector(cell);
+   col=vec3(.018,.029,.055)+vec3(.11,.16,.23)*exp(-band*10.);
+   col+=rail*(exp(-glow*44.)+.23*exp(-seam*42.));
+   if(state.r>.25)col+=teamLight(state.r)*.84*exp(-hit.y*6.);
+   col+=vec3(.58,.68,.84)*(exp(-abs(hit.y-.12)*80.)+exp(-abs(hit.y-.94)*110.));
+   col+=vec3(.08,.14,.19)*exp(-abs(hit.y-.79)*14.);
+   if(seam<.028)col=vec3(.009,.018,.038);
+   if(seam<.012)col+=vec3(.1,.17,.26);
+  }else if(limit<7.99){
+   if(ray.y<0.)col=trail(hit.xz,state);
+   else{
+    vec2 q=abs(fract(hit.xz)-.5);
+    float frame=max(q.x,q.y);
+    float lamp=(1.-smoothstep(.218,.25,frame))*(1.-mod(cell.x+cell.y,2.));
+    col=vec3(.075,.105,.16)+lamp*vec3(2.3,2.6,3.);
+   }
+  }
+  // The reflected eye determines both the billboard plane and its azimuth.
+  if(materialParams.opponent.w>.5){
+  highp vec2 virtualEye=eye.xz;
+  if(faceX)virtualEye.x=2.*p.x-eye.x;else virtualEye.y=2.*p.z-eye.z;
+  highp vec2 toEye=virtualEye-materialParams.opponent.xy;
+  highp vec2 front=toEye*inversesqrt(max(.0001,dot(toEye,toEye)));
+  highp float t=dot(p.xz-materialParams.opponent.xy,front)/max(.001,-dot(ray.xz,front));
+  if(t>0.&&t<limit){
+   highp vec3 q=p+ray*t;
+   vec2 uv=vec2(.5+dot(q.xz-materialParams.opponent.xy,vec2(-front.y,front.x))/.48,1.-q.y/.86);
+   if(all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))){
+    float a=atan(front.y,front.x)-materialParams.opponent.z-1.5707963;
+    float idx=mod(floor(a*2.546479+.5),16.);
+    vec4 robot=textureLod(materialParams_runner,(vec2(mod(idx,4.),floor(idx*.25))+uv)*.25,0.);
+    col=mix(col,robot.rgb*1.42,robot.a);
+   }
+  }
+  }
+  float edge=max(0.,.474-abs(fract(faceX?p.z:p.x)-.5));
+  float trim=min(edge,.403-abs(p.y-.563));
+  float grain=texture(materialParams_metal,vec2(p.x+p.z,p.y*1.6)).r;
+  float rim=1.-smoothstep(.001,.012,trim);
+  float fresnel=1.-abs(faceX?ray.x:ray.z);
+  col=col*(.54+.30*fresnel)+vec3(.012,.021,.043)*(.3+grain);
+  col+=theme*(.24*exp(-edge*22.)+.3*exp(-abs(.98-p.y)*17.));
+  if(local.r>.25)col+=teamLight(local.r)*.85*exp(-max(.0,p.y-.16)*8.);
+  col+=vec3(.62,.8,1.)*rim;
+  col*=1.-.69*exp(-abs(trim-.021)*160.);
+  col+=vec3(.17,.22,.28)*exp(-abs(trim-.029)*200.);
+  m.baseColor=vec4(col,1.);
+ }
+}

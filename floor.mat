@@ -1,0 +1,38 @@
+material {
+ name : Trail,
+ shadingModel : unlit,
+ requires : [uv0],
+ doubleSided : true,
+ parameters : [
+  { type : sampler2d, name : stateMap },
+  { type : sampler2d, name : metal },
+  { type : float, name : clock }
+ ]
+}
+fragment {
+ void material(inout MaterialInputs m) {
+  prepareMaterial(m);
+  vec2 pos=getUV0();
+  pos.y=1.0-pos.y;
+  vec2 q=fract(pos)-0.5;
+  vec3 code=texture(materialParams_stateMap,(floor(pos)+0.5)/21.0).rgb;
+  float age=max(0.0,materialParams.clock-(floor(code.g*255.0+.5)*256.0+floor(code.b*255.0+.5))/30.0);
+  float d=.5-max(abs(q.x),abs(q.y));
+  float grain=texture(materialParams_metal,pos).r;
+  float edge=1.-smoothstep(.012,.022,d);
+  float trim=1.-smoothstep(.003,.009,abs(d-.044));
+  vec3 c=vec3(.145,.169,.205)*(.48+grain);
+  c+=vec3(.115)*trim;
+  if(code.r>.25){
+   float fresh=1.-smoothstep(0.,5.,age);
+   float stroke=1.-smoothstep(.047,.061,abs(abs(q.x+.72*abs(q.y)-.075)-.112));
+   float chev=stroke*(1.-smoothstep(.23,.25,abs(q.y)));
+   float dots=1.-smoothstep(.087,.104,length(abs(q)-.134));
+   vec3 team=code.r>.75?vec3(.018,.31,1.):vec3(1.,.19,.009);
+   c=team*(.37+grain*.48+trim*.6+fresh*exp(-13.*d)*3.);
+   c+=mix(vec3(.6),team,.48)*(code.r>.75?dots:chev);
+   c+=vec3(1.,.81,.52)*exp(-age*6.);
+  }
+  m.baseColor=vec4(mix(c,vec3(.014,.017,.027),edge),1.);
+ }
+}

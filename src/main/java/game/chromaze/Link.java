@@ -117,6 +117,9 @@ final class Link extends Thread {
                     if(host){receive(in);send(out);}
                     else{send(out);receive(in);Thread.sleep(Math.max(1,50-(now()-before)));}
                 }
+            }catch(SecurityException denied){
+                error="Allow Nearby Devices in app settings to play over Bluetooth.";
+                return;
             }catch(Exception ex){
                 if(closed)return;
                 if(partner==null){error="Could not connect. Check pairing and game version.";return;}

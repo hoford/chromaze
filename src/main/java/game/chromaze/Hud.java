@@ -8,7 +8,7 @@ final class Hud extends View {
     static final int WHITE=0xfff7faff,SOFT=0xffc2d1dd,INK=0xff071123,PANEL=0xf0122034,ORANGE=0xffff712b,BLUE=0xff419aff,LIME=0xffcfff57;
     final Main a;
     final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    final Typeface bold=Typeface.create("sans-serif-black",Typeface.ITALIC),regular=Typeface.create("sans-serif-medium",0);
+    final Typeface bold=Typeface.create("sans-serif-black",Typeface.ITALIC),regular=Typeface.create("sans-serif-medium",Typeface.NORMAL);
     Canvas c;float w,h,s;
     int stick=-1,turn=-1;
     float cx,cy,tx;

@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Folded chrome C with an orange runner crossing its open side. -->
+    <path android:fillColor="#165ec1" android:pathData="M78,41 L67,32 H42 L28,46 V68 L42,82 H67 L78,71 L71,64 L63,72 H46 L38,64 V50 L46,42 H63 L70,49 Z"/>
+    <path android:pathData="M78,38 L67,28 H42 L28,42 V65 L42,79 H67 L78,68 L71,61 L63,69 H46 L38,61 V46 L46,38 H63 L70,45 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="54" android:startY="28" android:endX="54" android:endY="79">
+                <item android:offset="0" android:color="#ffffff"/>
+                <item android:offset="0.43" android:color="#74caff"/>
+                <item android:offset="0.50" android:color="#ecffff"/>
+                <item android:offset="0.52" android:color="#3872ba"/>
+                <item android:offset="1" android:color="#baffff"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#ffffff" android:pathData="M28,42 L42,28 H67 L63,31 H43 L31,43 V62 L28,65 Z"/>
+    <path android:fillColor="#487cc9" android:pathData="M38,46 L46,38 H63 L70,45 L69,40 L64,35 H45 L35,45 V62 L38,61 Z"/>
+    <path android:fillColor="#ffe4a2" android:pathData="M53,42 H63 L75,54 L63,66 H53 L65,54 Z"/>
+    <path android:fillColor="#ff7926" android:pathData="M53,42 L62,44 L72,54 L62,64 L53,66 L65,54 Z"/>
+    <path android:fillColor="#ff4114" android:pathData="M65,54 H75 L63,66 H53 Z"/>
+    <path android:fillColor="#42deff" android:pathData="M43,49 h5 v5 h-5 Z M50,49 h5 v5 h-5 Z M43,56 h5 v5 h-5 Z M50,56 h5 v5 h-5 Z"/>
+</vector>

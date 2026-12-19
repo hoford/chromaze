@@ -36,6 +36,10 @@ public class Main extends Activity implements Choreographer.FrameCallback {
         demo.r[0].yaw=.1;demo.r[1].x=5.5;demo.r[1].z=1.46;
         for(int x=1;x<10;x++)demo.claim(N+x,x<5?1:2);
         demo.tick=120;
+        if(Build.VERSION.SDK_INT>=33){
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::navigateBack);
+        }
     }
     public void onWindowFocusChanged(boolean yes){super.onWindowFocusChanged(yes);if(yes)getWindow().getDecorView().setSystemUiVisibility(5894);}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -46,9 +50,16 @@ public class Main extends Activity implements Choreographer.FrameCallback {
         link=null;match=null;ready=remoteReady=me=0;offline=0;seen=null;hud.reset();
         if(reason!=null)toast(reason);
     }
-    public void onBackPressed(){if(hud.settings){hud.settings=false;return;}if(match!=null||link!=null)leave(null);else finish();}
+    // API 26–32 dispatch through Activity. API 33+ uses the callback registered above.
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Override public void onBackPressed(){navigateBack();}
+    private void navigateBack(){
+        if(hud.settings)hud.settings=false;
+        else if(match!=null||link!=null)leave(null);
+        else finish();
+    }
  void connect(int choice){
-  if(Build.VERSION.SDK_INT>=31&&checkSelfPermission("android.permission.BLUETOOTH_CONNECT")!=0){
+  if(Build.VERSION.SDK_INT>=31&&checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
    requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT"},choice);return;
   }
   adapter=getSystemService(BluetoothManager.class).getAdapter();
@@ -67,7 +78,7 @@ public class Main extends Activity implements Choreographer.FrameCallback {
  }
  public void onRequestPermissionsResult(int request,String[] names,int[] result){
   super.onRequestPermissionsResult(request,names,result);
-  if(result.length>0&&result[0]==0)connect(request);else toast("Nearby devices permission needed");
+  if(result.length>0&&result[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)connect(request);else toast("Nearby devices permission needed");
  }
     void open(BluetoothDevice device){
         leave(null);me=device==null?0:1;
